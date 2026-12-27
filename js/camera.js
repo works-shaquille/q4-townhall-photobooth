@@ -4,19 +4,27 @@ import { canvas } from './render.js';
 import { makeFx, bake, usable } from './fx.js';
 const $ = s => document.querySelector(s);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let stream, facing = 'user', flash = false, secs = 8, run = 0, job, fx, raf = 0, frozen = null, effect = 'asli';
+let stream, facing = 'user', flash = false, secs = 8, run = 0, job, fx, raf = 0, frozen = null, effect = 'asli', wide = false, lens = null, crop = { x: 0, y: 0 }, told = false;
 
 export const camera = {
   // auto = true: sekali tekan, semua foto diambil berurutan. auto = false: satu-satu, tiap foto bisa diulang.
   async open(o) {
-    job = { ...o, taken: 0 }; effect = o.effect; frozen = null; run = 0; if (o.auto && !secs) secs = 8;
+    job = { ...o, taken: 0 }; effect = o.effect; frozen = null; run = 0; lens = null; crop = { x: 0, y: .25 };
+    wide = o.aspects.some(a => a > 1.15); // kotak landscape: mulai dari sudut terlebar supaya orangnya tidak kebesaran
+    if (o.auto && !secs) secs = 8;
     $('#cam').hidden = false; $('#edit').inert = true; $('#cam-count').textContent = ''; $('#cam-review').hidden = true; $('#cam-fx').replaceChildren();
     aspect(); ui(); $('#cam-close').focus({ preventScroll: true }); await start();
   },
   close,
 };
 const mirrored = () => facing === 'user';
-function aspect() { $('#cam-box').style.setProperty('--ar', job.aspects[Math.min(job.taken, job.shots - 1)]); }
+// Pratinjau selalu gambar kamera yang utuh. Kotak terang (#cam-guide) = bagian yang masuk frame, sama persis dengan place() di render.js.
+function aspect() {
+  const v = $('#cam-video'), full = v.videoWidth ? v.videoWidth / v.videoHeight : 3 / 4, want = job.aspects[Math.min(job.taken, job.shots - 1)];
+  const w = Math.min(1, want / full), h = Math.min(1, full / want), g = $('#cam-guide').style;
+  $('#cam-box').style.setProperty('--ar', full);
+  g.width = w * 100 + '%'; g.height = h * 100 + '%'; g.left = (1 - w) / 2 * (1 - crop.x) * 100 + '%'; g.top = (1 - h) / 2 * (1 - crop.y) * 100 + '%';
+}
 function ui() {
   const left = job.shots - job.taken, busy = !!run;
   $('#cam-info').textContent = `Foto ${Math.min(job.taken + 1, job.shots)} dari ${job.shots}`;
@@ -24,6 +32,7 @@ function ui() {
   $('#cam-shoot').classList.toggle('on', busy); $('#cam-shoot').setAttribute('aria-label', busy ? 'Berhenti' : job.auto ? `Mulai ${left} foto` : 'Ambil foto');
   $('#cam-flash').setAttribute('aria-pressed', flash); $('#cam-flash span').textContent = flash ? 'Flash nyala' : 'Flash mati';
   $('#cam-timer').replaceChildren(...(job.auto ? [8, 10] : [0, 8, 10]).map(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n ? `${n} detik` : 'Tanpa Timer'; b.setAttribute('aria-pressed', n === secs); b.disabled = busy; b.onclick = () => { secs = n; ui(); }; return b; }));
+  $('#cam-zoom').hidden = !lens || !!frozen; $('#cam-zoom').replaceChildren(...(lens ? [[true, lens.label], [false, '1×']] : []).map(([w, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', w === wide); b.setAttribute('aria-label', w ? 'Sudut lebar' : 'Sudut normal'); b.disabled = busy; b.onclick = () => setWide(w); return b; }));
   $('#cam').classList.toggle('busy', busy); $('#cam').classList.toggle('review', !!frozen);
   $('#cam-hint').textContent = frozen ? '' : busy ? '' : job.auto ? `Sekali tekan untuk ${left} foto, jeda ${secs} detik.` : '';
 }
@@ -31,18 +40,37 @@ async function start() {
   stop(); $('#cam-fail').hidden = true; $('#cam-shoot').disabled = true;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw Error('none');
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+    const s = await grab(lens?.id && wide ? { deviceId: { exact: lens.id } } : { facingMode: { ideal: facing } });
     if ($('#cam').hidden) return s.getTracks().forEach(t => t.stop());
     stream = s; const v = $('#cam-video'); v.srcObject = s; await v.play().catch(() => {});
-    v.classList.toggle('mirror', mirrored()); $('#cam-shoot').disabled = false;
+    v.classList.toggle('mirror', mirrored());
     const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     $('#cam-flip').hidden = cams.length < 2 && !matchMedia('(pointer:coarse)').matches;
+    await widest(cams); if ($('#cam').hidden) return; aspect(); ui(); $('#cam-shoot').disabled = false;
+    if (!told) { told = true; note('Bagian yang terang yang masuk ke frame. Geser kotaknya kalau perlu.'); }
     live(); setTimeout(chips, 500); if (flash) torchNote();
   } catch (e) {
     $('#cam-fail').hidden = false;
     $('#cam-why').textContent = e.name === 'NotFoundError' ? 'Perangkat ini tidak punya kamera.' : e.name === 'NotReadableError' ? 'Kamera sedang dipakai aplikasi lain. Tutup dulu, lalu coba lagi.' : 'Izin kamera belum diberikan, atau halaman ini dibuka di aplikasi yang tidak mengizinkan kamera.';
   }
 }
+// 4:3 = seluruh sensor di kebanyakan HP. resizeMode none: browser jangan ikut memotong. zoom: minta izin mengatur zoom kalau ada.
+async function grab(who) {
+  const base = { ...who, width: { ideal: 1920 }, height: { ideal: 1440 } };
+  try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...base, resizeMode: { ideal: 'none' }, zoom: true } }); }
+  catch (e) { if (!['TypeError', 'OverconstrainedError'].includes(e.name)) throw e; return navigator.mediaDevices.getUserMedia({ audio: false, video: base }); }
+}
+// Cari sudut terlebar: zoom di bawah 1× kalau didukung, atau lensa ultra wide belakang di iPhone.
+async function widest(cams) {
+  if (lens?.id) return;
+  let z; try { z = track().getCapabilities?.().zoom; } catch {}
+  if (z && z.min < 1 && z.max >= 1) { const v = Math.max(z.min, .5); lens = { zoom: v, label: v.toFixed(1).replace('.', ',') + '×' }; return zoomTo(wide ? v : 1); }
+  if (z && track().getSettings().zoom > z.min) await zoomTo(z.min);
+  const u = !mirrored() && cams.find(d => /ultra/i.test(d.label) && !/front|depan/i.test(d.label));
+  if (u) { lens = { id: u.deviceId, label: '0,5×' }; if (wide) { stream.getTracks().forEach(t => t.stop()); try { const s = await grab({ deviceId: { exact: u.deviceId } }); if ($('#cam').hidden) return s.getTracks().forEach(t => t.stop()); stream = s; const v = $('#cam-video'); v.srcObject = s; await v.play().catch(() => {}); } catch { lens = null; wide = false; await start(); } } }
+}
+const zoomTo = z => track().applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+async function setWide(w) { if (run || frozen || w === wide) return; wide = w; ui(); if (lens.zoom) await zoomTo(w ? lens.zoom : 1); else await start(); }
 function stop() { cancelAnimationFrame(raf); raf = 0; stream?.getTracks().forEach(t => t.stop()); stream = null; $('#cam-video').srcObject = null; }
 function close() { if ($('#cam').hidden) return; run = 0; frozen = null; stop(); $('#cam').hidden = true; $('#edit').inert = false; document.body.classList.remove('lit'); job?.onClose?.(job.taken); }
 
@@ -75,7 +103,7 @@ function chips() {
 /* ----- flash: kamera belakang pakai lampu HP, kamera depan pakai layar putih ----- */
 const track = () => stream?.getVideoTracks()[0];
 const hasTorch = () => { try { return !!track()?.getCapabilities?.().torch; } catch { return false; } };
-async function torch(on) { try { await track().applyConstraints({ advanced: [{ torch: on }] }); return true; } catch { return false; } }
+async function torch(on) { try { await track().applyConstraints({ advanced: [{ torch: on, ...(lens?.zoom && { zoom: wide ? lens.zoom : 1 }) }] }); return true; } catch { return false; } }
 function torchNote() { note(mirrored() ? 'Kamera depan: layar menyala putih saat jepret. Naikkan kecerahan HP biar lebih terang.' : hasTorch() ? 'Lampu HP menyala saat jepret.' : 'Browser HP ini tidak bisa menyalakan lampu belakang. Coba kamera depan.'); }
 let nt; function note(t) { const n = $('#cam-note'); n.textContent = t; n.classList.add('on'); clearTimeout(nt); nt = setTimeout(() => n.classList.remove('on'), 3600); }
 
@@ -98,7 +126,7 @@ async function count(me) {
   el.textContent = ''; return run === me && !$('#cam').hidden;
 }
 const blobOf = c => new Promise(r => c.toBlob(r, 'image/jpeg', .9));
-async function keepShot(c) { const b = await blobOf(c); c.width = 0; job.taken++; await job.onShot(b, effect); }
+async function keepShot(c) { const b = await blobOf(c); c.width = 0; job.taken++; await job.onShot(b, effect, { ...crop }); }
 
 async function shoot() {
   if (run) { run = 0; $('#cam-count').textContent = ''; return ui(); }
@@ -124,9 +152,14 @@ async function decide(ok) {
 export function setup(onFiles) {
   $('#cam-shoot').onclick = shoot; $('#cam-close').onclick = $('#cam-done').onclick = close;
   $('#cam-again').onclick = () => decide(false); $('#cam-keep').onclick = () => decide(true);
-  $('#cam-flip').onclick = () => { if (run || frozen) return; facing = facing === 'user' ? 'environment' : 'user'; start(); };
+  $('#cam-flip').onclick = () => { if (run || frozen) return; facing = facing === 'user' ? 'environment' : 'user'; lens = null; start(); };
   $('#cam-flash').onclick = () => { flash = !flash; ui(); if (flash) torchNote(); };
   $('#cam-retry').onclick = start;
+  const v = $('#cam-video'); v.addEventListener('resize', () => { if (!$('#cam').hidden) aspect(); }); // HP diputar
+  const g = $('#cam-guide'), box = $('#cam-box'); let d = null;
+  g.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, c: { ...crop } }; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => { if (!d) return; const lim = q => Math.max(-1, Math.min(1, q)), rx = (box.clientWidth - g.offsetWidth) / 2, ry = (box.clientHeight - g.offsetHeight) / 2; if (rx > 1) crop.x = lim(d.c.x - (e.clientX - d.x) / rx); if (ry > 1) crop.y = lim(d.c.y - (e.clientY - d.y) / ry); aspect(); });
+  for (const t of ['pointerup', 'pointercancel']) g.addEventListener(t, () => d = null);
   $('#cam-native').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) { await onFiles(f); close(); } };
   document.addEventListener('visibilitychange', () => { if ($('#cam').hidden) return; if (document.hidden) { run = 0; $('#cam-count').textContent = ''; stop(); } else if (!frozen) { ui(); start(); } });
   addEventListener('pagehide', stop);

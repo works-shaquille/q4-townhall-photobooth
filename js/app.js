@@ -15,7 +15,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let toastT; const toast = t => { $('#toast').textContent = t; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('on'), 3200); };
 
 /* ================= state ================= */
-const fresh = () => ({ ver: 2, frame: 0, size: 'story', n: 2, v: 0, slots: Array.from({ length: 5 }, () => null), filter: 'asli', amt: 1, shade: true, song: { ...SONG } });
+const fresh = () => ({ ver: 3, frame: 0, size: 'story', n: 2, v: 0, slots: Array.from({ length: 5 }, () => null), filter: 'asli', amt: 1, shade: true, song: { ...SONG } });
 let S = fresh(), session = uid(), sel = -1, swapping = false, tab = 'foto', art;
 const photos = new Map(); // id -> { blob, w, h, thumb }
 const frame = () => FRAMES[S.frame];
@@ -110,7 +110,7 @@ function openCamera(only, auto) {
   let k = 0;
   camera.open({
     auto: auto && targets.length > 1, shots: targets.length, aspects: targets.map(i => slots[i].w / slots[i].h), effect: look(S.slots[only])[0],
-    async onShot(b, f) { const id = await addPhoto(b, true); if (k < targets.length) { const i = targets[k++]; putPhoto(id, i); Object.assign(S.slots[i], { f, a: 1 }); } commit(); refresh(); },
+    async onShot(b, f, at) { const id = await addPhoto(b, true); if (k < targets.length) { const i = targets[k++]; putPhoto(id, i); Object.assign(S.slots[i], { f, a: 1, ...at }); } commit(); refresh(); },
     onClose(taken) { if (taken) sel = -1; refresh(); $('#save').focus({ preventScroll: true }); },
   });
 }
@@ -363,13 +363,13 @@ let dt; function dummyThumb() { if (!dt) { dt = canvas(120, 120); const d = dumm
 
 function tabLagu() {
   const g = S.song;
-  const text = (k, t) => el('label', { className: 'field' }, t, el('input', { id: 'song-' + k, value: g[k], maxLength: 40, autocomplete: 'off', oninput: e => { g[k] = e.target.value; paint(); }, onchange: commit }));
+  const text = (k, t) => el('label', { className: 'field' }, t, el('input', { id: 'song-' + k, value: g[k], maxLength: 40, autocomplete: 'off', onfocus: e => { if (e.target.value === SONG[k]) e.target.select(); }, oninput: e => { g[k] = e.target.value; paint(); }, onchange: commit }));
   const range = el('input', { type: 'range', id: 'song-pos', min: 0, max: g.dur, step: 1, value: g.cur, oninput: e => { g.cur = +e.target.value; $('#song-cur').value = clock(g.cur); paint(); }, onchange: commit });
   const time = (k, t) => el('label', { className: 'field' }, t, el('input', { id: 'song-' + k, value: clock(g[k]), inputMode: 'text', maxLength: 6, autocomplete: 'off', placeholder: '3:21',
     oninput: e => { const v = parseClock(e.target.value); e.target.setAttribute('aria-invalid', v === null); if (v === null) return; g[k] = v; if (k === 'dur') { g.dur = Math.max(1, v); g.cur = Math.min(g.cur, g.dur); range.max = g.dur; } else g.cur = Math.min(v, g.dur); range.value = g.cur; paint(); },
     onchange: e => { e.target.value = clock(g[k]); e.target.setAttribute('aria-invalid', false); commit(); } }));
   return [
-    text('label', 'Baris Atas'), text('title', 'Judul Lagu'), text('sub', 'Baris Bawah'),
+    text('label', 'Baris Atas'), text('title', 'Judul Lagu'), el('label', { className: 'field' }, 'Baris Bawah (tetap)', el('input', { id: 'song-sub', value: SONG.sub, disabled: true })),
     el('div', { className: 'two' }, time('cur', 'Menit Sekarang'), time('dur', 'Durasi Lagu')),
     el('label', { className: 'range' }, 'Posisi', range),
     group('Warna Teks', el('div', { className: 'seg' }, ...['putih', 'hitam'].map(c => el('button', { 'aria-pressed': g.ink === c, textContent: c === 'putih' ? 'Putih' : 'Hitam', onclick: () => { g.ink = c; commit(); panel(); paint(); } })))),

@@ -66,7 +66,7 @@
 <div id="cam" hidden role="dialog" aria-modal="true" aria-label="Kamera">
   <header class="bar"><button class="round flat" id="cam-close" aria-label="Tutup kamera"><svg><use href="#i-x"/></svg></button><span id="cam-info" aria-live="polite"></span><button class="text" id="cam-done" hidden>Selesai</button></header>
   <div id="cam-area">
-    <div id="cam-box"><video id="cam-video" playsinline muted></video><canvas id="cam-live" hidden></canvas><div id="cam-count" aria-live="assertive"></div><div id="cam-blink"></div></div>
+    <div id="cam-box"><video id="cam-video" playsinline muted></video><canvas id="cam-live" hidden></canvas><div id="cam-guide"><div id="cam-count" aria-live="assertive"></div></div><div id="cam-blink"></div><div id="cam-zoom" role="group" aria-label="Sudut kamera" hidden></div></div>
     <div id="cam-fail" hidden><h2>Kamera Tidak Terbuka</h2><p id="cam-why"></p><div class="rowb"><label class="main file">Pakai Kamera HP<input id="cam-native" type="file" accept="image/*" capture="user"></label><button class="ghost" id="cam-retry">Coba Lagi</button></div></div>
     <p id="cam-note" role="status"></p>
   </div>

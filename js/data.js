@@ -47,9 +47,11 @@ export const LAYOUTS = {
 // riwayat versi lama: susunan zig-zag dan miring serta strip 500x1800 sudah tidak ada
 const OLD = { story: { 1: [0, 1, 0], 2: [0, 0, 1, 0], 3: [0, 1, 0], 4: [0, 1, 0], 5: [0, 1, 2] }, strip: { 1: [0, 1, 2], 2: [0, 1, 0], 3: [0, 1, 0], 4: [0, 1, 2], 5: [0, 1, 2] } };
 export function upgrade(st) {
-  if (st.ver >= 2) return st;
+  if (st.ver >= 3) return st;
+  const g = st.song || SONG, song = { ...g, sub: SONG.sub, label: g.label === 'GORO Townhall' ? SONG.label : g.label, title: g.title === SONG.sub ? SONG.title : g.title };
+  if (st.ver === 2) return { ...st, song, ver: 3 };
   const size = st.size === 'story' ? 'story' : 's15';
-  return { ...st, size, v: OLD[SIZES[size].bg][st.n]?.[st.v] ?? 0, ver: 2 };
+  return { ...st, size, v: OLD[SIZES[size].bg][st.n]?.[st.v] ?? 0, song, ver: 3 };
 }
 
 export function slotsFor(size, n, v) {
@@ -103,7 +105,8 @@ export const FILTERS = [
   { id: 'mono', name: 'Mono Lembut', g: 'ringan', sat: 0, lift: .08, con: -.05, bri: .05, css: 'grayscale(1) contrast(.92) brightness(1.07)' },
 ];
 
-export const SONG = { label: 'GORO Townhall', title: 'Beyond The Wrapped Fest!', sub: 'Q4 2026 - Jakarta & Bali', cur: 154, dur: 201, ink: 'putih' };
+// sub = nama acara, wajib ada dan tidak bisa diubah pengguna
+export const SONG = { label: 'GORO Townhall Q4 2026', title: 'Judul Lagu', sub: 'Beyond The Wrapped Fest!', cur: 154, dur: 201, ink: 'putih' };
 export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export function parseClock(t) {
   const m = String(t).trim().match(/^(\d{1,3})(?:[:.,\s](\d{1,2}))?$/);
