@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Town Hall Q4 2026 Photo Booth</title>
+<meta name="claude:search" content="Photo booth online Town Hall Q4 2026. Pilih satu dari 16 frame di slider, ambil foto dari kamera atau upload, atur susunan 1 sampai 5 foto, pakai filter seperti grain, halftone, dan efek lucu, ubah teks dan durasi pemutar lagu, lalu simpan sebagai foto, GIF, atau video ukuran story maupun strip. Photo booth, frame foto, strip foto.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Photo booth online Town Hall Q4 2026.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/goro.webp">
+<link rel="stylesheet" href="css/app.css">
+<link rel="preload" as="font" type="font/woff2" href="font/poppins-latin-400-normal.woff2" crossorigin>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.800 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5M7.500 9.500L12 5l4.500 4.500M5 19h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4v14M3.500 14.500L7 18l3.500-3.500M17 20V6M13.500 9.500L17 6l3.500 3.500"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 4v16M9 8l-5 8h5zM15 8l5 8h-5z"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4.500 10a8 8 0 0 1 14-3M19 3v4h-4M19.500 14a8 8 0 0 1-14 3M5 21v-4h4"/></symbol>
+  <symbol id="i-burst" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M7 5h11a2 2 0 0 1 2 2v9"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.500 13.500H11L10 21l8-11h-5.500z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M18.400 5.600l-1.100 1.100M6.700 17.300l-1.100 1.100"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
+</defs></svg>
+
+<main id="home">
+  <header class="bar">
+    <b class="brand">Town Hall Q4 2026 Photo Booth</b>
+    <span class="side"><button class="text" data-go="riwayat">Riwayat</button><button class="round flat" id="theme"></button></span>
+  </header>
+  <h1>Pilih Frame Kamu</h1>
+  <div id="stage" tabindex="0" role="listbox" aria-label="Pilihan frame"></div>
+  <div class="pick">
+    <button class="round" id="prev" aria-label="Frame sebelumnya"><svg><use href="#i-left"/></svg></button>
+    <h2 id="fname" aria-live="polite"></h2>
+    <button class="round" id="next" aria-label="Frame berikutnya"><svg><use href="#i-right"/></svg></button>
+  </div>
+  <div class="opts">
+    <fieldset><legend>Ukuran</legend><div class="seg" data-seg="size"></div></fieldset>
+    <fieldset><legend>Jumlah Foto</legend><div class="seg" data-seg="n"></div></fieldset>
+    <button class="main" id="use">Pakai Frame Ini</button>
+  </div>
+</main>
+
+<main id="edit" hidden>
+  <header class="bar">
+    <button class="text back" id="back" aria-label="Kembali"><svg><use href="#i-left"/></svg><span>Kembali</span></button>
+    <button class="round flat" id="undo" aria-label="Batalkan perubahan terakhir" disabled><svg><use href="#i-undo"/></svg></button>
+    <button class="switch" id="shade" role="switch" aria-checked="true">Inner Shadow<i></i></button>
+    <button class="main small" id="save">Simpan</button>
+  </header>
+  <div id="work"><div id="card"><canvas id="view"></canvas><div id="hit"></div></div></div>
+  <section id="panel">
+    <nav id="tabs" role="tablist"></nav>
+    <div id="body"></div>
+  </section>
+</main>
+
+<div id="cam" hidden role="dialog" aria-modal="true" aria-label="Kamera">
+  <header class="bar"><button class="round flat" id="cam-close" aria-label="Tutup kamera"><svg><use href="#i-x"/></svg></button><span id="cam-info" aria-live="polite"></span><button class="text" id="cam-done" hidden>Selesai</button></header>
+  <div id="cam-area">
+    <div id="cam-box"><video id="cam-video" playsinline muted></video><canvas id="cam-live" hidden></canvas><div id="cam-count" aria-live="assertive"></div><div id="cam-blink"></div></div>
+    <div id="cam-fail" hidden><h2>Kamera Tidak Terbuka</h2><p id="cam-why"></p><div class="rowb"><label class="main file">Pakai Kamera HP<input id="cam-native" type="file" accept="image/*" capture="user"></label><button class="ghost" id="cam-retry">Coba Lagi</button></div></div>
+    <p id="cam-note" role="status"></p>
+  </div>
+  <div id="cam-fx" aria-label="Filter"></div>
+  <div id="cam-set"><div id="cam-timer" role="group" aria-label="Timer"></div><p id="cam-hint"></p></div>
+  <footer id="cam-foot"><button class="tool" id="cam-flash"><svg><use href="#i-bolt"/></svg><span></span></button><button id="cam-shoot"><i></i></button><button class="tool" id="cam-flip" hidden><svg><use href="#i-turn"/></svg><span>Ganti Kamera</span></button></footer>
+  <footer id="cam-review" hidden><button class="ghost" id="cam-again">Ulangi</button><button class="main" id="cam-keep">Pakai Foto Ini</button></footer>
+  <div id="cam-lit"></div>
+</div>
+
+<dialog id="out" aria-labelledby="out-h"><div class="sheet">
+  <header><h2 id="out-h">Simpan Hasil</h2><button class="round flat" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></header>
+  <div class="seg" data-seg="kind"></div>
+  <div id="out-view"></div>
+  <div id="out-opt"></div>
+  <p id="out-info" aria-live="polite"></p>
+  <button class="main" id="out-go"></button>
+</div></dialog>
+
+<dialog id="hist" aria-labelledby="hist-h"><div class="sheet wide">
+  <header><h2 id="hist-h">Riwayat Foto</h2><button class="round flat" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></header>
+  <p class="note">Tersimpan hanya di browser ini, maksimal 20 terakhir. Kalau data browser dihapus, riwayatnya ikut hilang.</p>
+  <div id="hist-list"></div>
+  <button class="ghost" id="hist-clear">Hapus Semua</button>
+</div></dialog>
+
+<input id="files" type="file" accept="image/*" multiple hidden>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
